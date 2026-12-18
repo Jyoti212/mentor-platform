@@ -26,6 +26,8 @@ function SessionContent() {
   const [text, setText] = useState("");
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let socket: Socket | undefined;
@@ -157,6 +159,9 @@ function SessionContent() {
       socket.on("ended", () => {
         setStatus("Session ended");
         closeCall();
+        localStreamRef.current?.getTracks().forEach((t) => t.stop());
+        socket?.disconnect();
+        setEnded(true);
       });
       socket.on("peer-left", () => {
         setPeerHere(false);
@@ -224,6 +229,12 @@ function SessionContent() {
     setText("");
   }
 
+  function copyLink() {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   function endSession() {
     socketRef.current?.emit("end", id);
   }
@@ -241,12 +252,30 @@ function SessionContent() {
     setCamOn(next);
   }
 
+  if (ended)
+    return (
+      <main className="h-screen flex flex-col items-center justify-center gap-4">
+        <h1 className="text-2xl font-bold">Session ended</h1>
+        <button
+          onClick={() => router.push("/dashboard")}
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          Back to dashboard
+        </button>
+      </main>
+    );
+
   return (
     <main className="h-screen flex flex-col">
       <header className="p-3 border-b flex items-center gap-4 text-sm">
         <b>Session</b>
         <span>Status: {status}</span>
         <span>Other person: {peerHere ? "Here" : "Not here"}</span>
+        {role === "mentor" && (
+          <button onClick={copyLink} className="border rounded px-2 py-1">
+            {copied ? "Copied!" : "Copy invite link"}
+          </button>
+        )}
         <select
           value={language}
           onChange={(e) => changeLanguage(e.target.value)}
