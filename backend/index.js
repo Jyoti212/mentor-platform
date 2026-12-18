@@ -31,10 +31,15 @@ io.on("connection", (socket) => {
     }
     socket.join(roomId);
     socket.roomId = roomId;
+
+    // tell the newcomer if someone is already in the room
+    const room = io.sockets.adapter.rooms.get(roomId);
+    if (room && room.size > 1) socket.emit("peer-present");
+
     const { data: history } = await supabase.from("messages").select("*")
       .eq("session_id", roomId).order("created_at");
     socket.emit("history", history);                 // restores chat after a refresh
-    socket.to(roomId).emit("peer-joined");
+    socket.to(roomId).emit("peer-joined");           // tell the person already there
   });
 
   socket.on("code", ({ roomId, code }) => socket.to(roomId).emit("code", code));
@@ -48,8 +53,18 @@ io.on("connection", (socket) => {
   socket.on("signal", ({ roomId, data }) => socket.to(roomId).emit("signal", data));
 
   socket.on("end", async (roomId) => {
-    await supabase.from("sessions").update({ status: "ended", ended_at: new Date() })
-      .eq("id", roomId).eq("mentor_id", socket.user.id);   // only the mentor can end it
+    const { data, error } = await supabase
+      .from("sessions")
+      .update({ status: "ended", ended_at: new Date().toISOString() })
+      .eq("id", roomId)
+      .eq("mentor_id", socket.user.id)               // only the mentor can end it
+      .select();
+    if (error) {
+      console.log("end error:", error.message);
+      return socket.emit("error-msg", "Could not end session");
+    }
+    if (!data || data.length === 0)
+      return socket.emit("error-msg", "Only the mentor can end this session");
     io.to(roomId).emit("ended");
   });
 
@@ -58,4 +73,5 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(4000, () => console.log("running on 4000"));
+const PORT = process.env.PORT || 4000;
+server.listen(PORT, () => console.log("running on " + PORT));
