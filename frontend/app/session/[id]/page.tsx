@@ -71,8 +71,9 @@ function SessionContent() {
             data: { type: "candidate", candidate: e.candidate.toJSON() },
           });
       };
-      // when their video arrives, show it
+      // when their video arrives, show it (and we know they are here)
       conn.ontrack = (e) => {
+        setPeerHere(true);
         if (remoteVideoRef.current) remoteVideoRef.current.srcObject = e.streams[0];
       };
       return conn;
@@ -94,6 +95,7 @@ function SessionContent() {
     // Handles every setup message from the other person
     async function handleSignal(data: any) {
       if (data.type === "offer") {
+        setPeerHere(true); // they are calling us, so they are here
         const conn = createPeerConnection();
         await conn.setRemoteDescription({ type: "offer", sdp: data.sdp });
         await flushCandidates();
@@ -167,6 +169,7 @@ function SessionContent() {
         setPeerHere(false);
         closeCall();
       });
+      socket.on("peer-present", () => setPeerHere(true));
       socket.on("peer-joined", () => {
         setPeerHere(true);
         socket!.emit("code", {
