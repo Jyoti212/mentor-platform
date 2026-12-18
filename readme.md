@@ -4,7 +4,7 @@ A real-time web platform where a mentor and a student join a private session and
 
 **Live demo:** https://mentor-platform-virid.vercel.app
 **Backend:** https://mentor-platform-26eu.onrender.com
-**Demo video:** ADD-YOUR-VIDEO-LINK-HERE
+**Demo video:** https://drive.google.com/file/d/1QpZeUM8Bx5_4RpWk200KIH6A09XJzpWF/view?usp=sharing
 
 > The backend runs on a free tier and sleeps when idle. If the first load is slow, open the backend link once and wait about a minute.
 
