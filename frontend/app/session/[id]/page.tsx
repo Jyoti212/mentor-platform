@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { io, Socket } from "socket.io-client";
 import Editor from "@monaco-editor/react";
 import { supabase } from "@/lib/supabase";
 
-export default function SessionPage() {
+function SessionContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const socketRef = useRef<Socket | null>(null);
@@ -137,7 +137,7 @@ export default function SessionPage() {
       localStreamRef.current = stream;
       if (localVideoRef.current && stream) localVideoRef.current.srcObject = stream;
 
-      socket = io("http://localhost:4000", {
+      socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000", {
         auth: { token: session.access_token },
       });
       socketRef.current = socket;
@@ -339,5 +339,13 @@ export default function SessionPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+export default function SessionPage() {
+  return (
+    <Suspense fallback={<p className="p-8">Loading...</p>}>
+      <SessionContent />
+    </Suspense>
   );
 }
